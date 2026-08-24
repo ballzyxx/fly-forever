@@ -1,11 +1,11 @@
 {
     "disableAutoUpdate": false,
     "name": "fly-forever",
-    "version": "2.7",
+    "version": "2.8",
     "author": "ballzyxx",
     "description": "Infinite flight energy, auto-remount, auto-mount, speed boost, no fall damage.",
     "servers": [
-        "https://cdn.jsdelivr.net/gh/ballzyxx/fly-forever@v2.7/"
+        "https://cdn.jsdelivr.net/gh/ballzyxx/fly-forever@v2.8/"
     ],
     "options": {
         "niceName": "fly-forever",

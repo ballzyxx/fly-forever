@@ -18,19 +18,25 @@ module.exports = function FlyForever(mod) {
     let currentMount = 0;
     let location = { flying: false, pos: { x: 0, y: 0, z: 0 }, dir: 0 };
     let speedMultiplier = 1;
+    let lastFlightMul = 1;
+    let lastStat = null;
+    let applyingFlightSpeed = false;
 
     // Load settings
     const settings = mod.settings;
     if (!settings.mounts) settings.mounts = {};
-    if (typeof settings.delay !== 'number') settings.delay = 5;
+    if (typeof settings.delay !== 'number') settings.delay = 0;
+    settings.delay = 0;
     if (typeof settings.enabled !== 'boolean') settings.enabled = false;
     if (typeof settings.autoMount !== 'boolean') settings.autoMount = false;
-    if (typeof settings.speedMultiplier !== 'number') settings.speedMultiplier = 1;
+    if (typeof settings.speedMultiplier !== 'number') settings.speedMultiplier = 2.5;
+    settings.speedMultiplier = 2.5;
 
     enabled = settings.enabled;
     autoMount = settings.autoMount;
-    speedMultiplier = settings.speedMultiplier;
-    mountDelay = settings.delay;
+    speedMultiplier = 2.5;
+    mountDelay = 0;
+    try { if (typeof mod.saveSettings === 'function') mod.saveSettings(); } catch (_) {}
 
     const msg = text => mod.command.message(text);
 
@@ -66,16 +72,37 @@ module.exports = function FlyForever(mod) {
         if (enabled) return false;
     });
 
+    // Client fly speed comes from S_PLAYER_STAT_UPDATE.flightSpeedMul.
+    // This patch's C_PLAYER_FLYING_LOCATION has no speed field, so writing
+    // event.speed did nothing — that is why 5x never felt faster.
+    mod.hook('S_PLAYER_STAT_UPDATE', '*', { order: -10000, filter: { fake: false } }, (event) => {
+        lastStat = Object.assign({}, event);
+        if (event.flightSpeedMul != null) lastFlightMul = Number(event.flightSpeedMul) || 1;
+    });
+
+    mod.hook('S_PLAYER_STAT_UPDATE', '*', { order: 100, filter: { fake: null } }, (event) => {
+        if (applyingFlightSpeed) return;
+        if (!enabled || speedMultiplier === 1) return;
+        if (event.flightSpeedMul == null) return;
+        event.flightSpeedMul = lastFlightMul * speedMultiplier;
+        return true;
+    });
+
+    function applyFlightSpeed() {
+        if (!lastStat || lastStat.flightSpeedMul == null) return;
+        const pkt = Object.assign({}, lastStat);
+        pkt.flightSpeedMul = (enabled && speedMultiplier !== 1)
+            ? lastFlightMul * speedMultiplier
+            : lastFlightMul;
+        applyingFlightSpeed = true;
+        try { mod.send('S_PLAYER_STAT_UPDATE', '*', pkt); } catch (_) {}
+        applyingFlightSpeed = false;
+    }
+
     // --- Track flying location ---
     mod.hook('C_PLAYER_FLYING_LOCATION', 4, event => {
         location = { flying: true, pos: event.loc, dir: event.w };
-
-        if (!enabled) return;
-
-        if (speedMultiplier !== 1 && event.type === 2) {
-            event.speed = (event.speed || 1) * speedMultiplier;
-            return true;
-        }
+        if (enabled && Number(event.type) === 5) applyFlightSpeed();
     });
 
     // --- Track ground location ---
@@ -86,12 +113,7 @@ module.exports = function FlyForever(mod) {
         // Auto-mount logic
         if (enabled && autoMount && !mounted && !inCombat && !mountDisabled) {
             if (event.type === 0 || event.type === 1) {
-                mountDelay--;
-                if (mountDelay <= 0) {
-                    doMount(event.loc, event.w);
-                }
-            } else {
-                mountDelay = settings.delay;
+                doMount(event.loc, event.w);
             }
         }
     });
@@ -267,7 +289,8 @@ module.exports = function FlyForever(mod) {
         if (!sub) {
             enabled = !enabled;
             settings.enabled = enabled;
-            msg(`Fly Forever: ${enabled ? 'ON' : 'OFF'}`);
+            applyFlightSpeed();
+            msg(`Fly Forever: ${enabled ? 'ON' : 'OFF'}${enabled && speedMultiplier !== 1 ? ` (${speedMultiplier}x fly)` : ''}`);
             return;
         }
 
@@ -303,7 +326,8 @@ module.exports = function FlyForever(mod) {
                 }
                 settings.speedMultiplier = val;
                 speedMultiplier = val;
-                msg(`Flight speed set to ${val}x default.`);
+                applyFlightSpeed();
+                msg(`Flight speed set to ${val}x default. Take off once if it does not apply in the air.`);
                 break;
             }
 

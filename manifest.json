@@ -1,11 +1,11 @@
 {
     "files": {
         "config-default.json": "51e2fab013cc1d04df6f8d6ea6991c7679ec983e6d6ac40043214f7780069c2d",
-        "index.js": "ff0f3bccba1d82938feb329b867ea4c0a81737ab05bceadf696cf8471d844488",
+        "index.js": "dee3f2413f638bd2d864c51689b62d852abce827efadc142f01e216f831275ae",
         "mod.json": "092f2ec36df904f5d314d89c96b325b71447d99e2229536df627335714a9a6fb",
-        "module.json": "2f4082dbda5bf53ce60686774858bf27e5b2a08ef483c5f81fe437edd42b6730",
+        "module.json": "613decf344a83b388d2a807d1f0efa0c1b368a95e5604c21774cc125f43df984",
         "Readme.md": "f25c3abeb0a687702b2b48337b3b46ad02577320c6accd17cf02375084ee18de",
-        "settings_migrator.js": "230f7908ec8d7eddbed4ae7d5a4ddbdd0085abfccfbf5fb8b3aca04a2cfd1380"
+        "settings_migrator.js": "8b6c90a04c13844b7b0cfaa2b81e1b89a5f2d5071ea173cc0fbf9dde125ffe93"
     },
     "defs": {
         "C_PLAYER_FLYING_LOCATION": 4,
@@ -18,6 +18,7 @@
         "S_LOAD_TOPO": 3,
         "S_MOUNT_VEHICLE": 2,
         "S_PLAYER_CHANGE_FLIGHT_ENERGY": 1,
+        "S_PLAYER_STAT_UPDATE": "*",
         "S_SHORTCUT_CHANGE": 2,
         "S_SKILL_CATEGORY": 3,
         "S_UNMOUNT_VEHICLE": 2,

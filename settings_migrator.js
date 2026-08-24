@@ -3,8 +3,8 @@
 const DefaultSettings = {
     enabled: false,
     autoMount: false,
-    delay: 5,
-    speedMultiplier: 1,
+    delay: 0,
+    speedMultiplier: 2.5,
     mounts: {}
 };
 
