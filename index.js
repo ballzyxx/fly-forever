@@ -138,7 +138,7 @@ module.exports = function FlyForever(mod) {
     });
 
     // --- No fall damage (block fall-type in non-flying zones) ---
-    // Runs at -20, before other mods (e.g. speedhack at -10) rewrite movement types,
+    // Runs at -20, before other mods (e.g. speedster at -10) rewrite movement types,
     // so only the client's real falls are blocked and their rewritten movement passes.
     mod.hook('C_PLAYER_LOCATION', 5, { order: -20 }, event => {
         if (!enabled) return;
