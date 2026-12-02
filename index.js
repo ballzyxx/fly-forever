@@ -112,11 +112,16 @@ module.exports = function FlyForever(mod) {
         applyingFlightSpeed = false;
     }
 
+    // --- Take-off ---
+    // Reads the client's real type at -20, before other mods (e.g. speedster at -10) rewrite it.
+    mod.hook('C_PLAYER_FLYING_LOCATION', 4, { order: -20 }, event => {
+        if (enabled && Number(event.type) === 5) applyFlightSpeed(false); // 5 = take off
+    });
+
     // --- Track flying location ---
     mod.hook('C_PLAYER_FLYING_LOCATION', 4, event => {
         // This packet has no facing angle (event.w does not exist); use the last ground one.
         location = { flying: true, pos: event.loc, dir: lastGroundW };
-        if (enabled && Number(event.type) === 5) applyFlightSpeed(false); // 5 = take off
     });
 
     // --- Track ground location ---
