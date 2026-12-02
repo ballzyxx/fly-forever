@@ -1,9 +1,9 @@
 {
     "files": {
-        "index.js": "3fedca7131bd31759837a6cb0b1f42f89ac228928354e7935ff6d66e2e0eb393",
+        "index.js": "e6605d6f81304709d281aee90f26787d6f309162cb862ac65d072013e995f7bc",
         "mod.json": "3fbe3e7b456e1160cb577520efb02f486b0de56264b099e14b5c4a6156ed5fe7",
-        "module.json": "b9af46c5bd76f759701e70c908f379ad99ed576f4b5811fab8309a5e42d76d05",
-        "Readme.md": "106e6708a5969f20d68630ad8e948e56e9f78da763c689edab7a1d3d18b15fb6",
+        "module.json": "34aa830d8d5fb1f61a472bb9bad040b593b9e997d23795342a24aac70198b602",
+        "Readme.md": "2e6c8e0703ad58beeee1f6427e28076011a1270cd40aecc9fcb5809fbef9068d",
         "settings_migrator.js": "ccf79ab5cc77298a3f4b67982b0d515763a3f51d1eb73dfea8008c62ddc8c264"
     },
     "defs": {

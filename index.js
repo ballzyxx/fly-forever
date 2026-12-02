@@ -129,8 +129,12 @@ module.exports = function FlyForever(mod) {
         location = { flying: false, pos: event.loc, dir: event.w };
         lastGroundW = event.w;
         flying = false;
+    });
 
-        // Auto-mount logic: wait `delay` steps, then send one mount request at a time.
+    // --- Auto-mount ---
+    // Reads the client's real type at -20, before other mods (e.g. speedster at -10)
+    // turn run/walk into type 2. Waits `delay` steps, then sends one mount request at a time.
+    mod.hook('C_PLAYER_LOCATION', 5, { order: -20 }, event => {
         if (enabled && autoMount && !mounted && !mountPending && !inCombat && !mountDisabled) {
             if (event.type === 0 || event.type === 1) {
                 if (mountDelay > 0) {
