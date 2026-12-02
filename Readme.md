@@ -1,10 +1,20 @@
-IMPORTANT this mod can't work without the good opcode, and all opcode are added here<br> > https://github.com/PsykoDev/Full-Opcode-Tera-EU-NA <br>
-S_CANT_FLY_ANYMORE = 30869 EU 103.2 <br>
-S_CANT_FLY_ANYMORE = 30869 NA 103.2
+# fly-forever
 
-!ff | enabled / disable<br>
-!ff set | to set our mount id<br>
-!ff delay | to set delay before auto mounting<br>
+TeraToolbox mod: infinite flight energy, mid-air auto-remount, auto-mount on the ground, flight speed boost and no fall damage.
+Based on PsykoDev's fly-forever.
 
-Last nodejs is nedded 
-https://nodejs.org/dist/v13.9.0/node-v13.9.0-x64.msi
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/8 ff` | Turn the mod on / off |
+| `/8 ff set` | Save your flying mount (run it, then mount up) |
+| `/8 ff auto` | Turn auto-mount on / off |
+| `/8 ff delay N` | Steps to walk after dismounting or combat before auto-mount |
+| `/8 ff speed N` | Flight speed multiplier, 1 to 50 (1 = default) |
+| `/8 ff status` | Show the current settings |
+
+## Notes
+
+- No fall damage hides the client's real falls in non-flying zones. It runs before other movement mods (order -20), so their rewritten movement is not blocked.
+- Settings are saved per character in `config.json`.

@@ -20,13 +20,22 @@ module.exports = function FlyForever(mod) {
     let speedMultiplier = 1;
     let lastFlightMul = 1;
     let lastStat = null;
+    let lastStatTime = 0;
     let applyingFlightSpeed = false;
+    let lastGroundW = 0;          // C_PLAYER_FLYING_LOCATION has no facing angle, so keep the last ground one
+    let mountPending = false;     // a mount request is on its way; do not send another every step
+    let mountPendingTimer = null;
+
+    // A cached stat packet older than this is not re-sent automatically:
+    // it would put old HP/MP/run speed back on the client.
+    const STAT_FRESH_MS = 5000;
+
+    const skillObj = id => ({ reserved: 0, npc: false, type: 1, huntingZoneId: 0, id });
 
     // Load settings
     const settings = mod.settings;
     if (!settings.mounts) settings.mounts = {};
-    if (typeof settings.delay !== 'number') settings.delay = 0;
-    settings.delay = 0;
+    if (typeof settings.delay !== 'number' || settings.delay < 0) settings.delay = 0;
     if (typeof settings.enabled !== 'boolean') settings.enabled = false;
     if (typeof settings.autoMount !== 'boolean') settings.autoMount = false;
     if (typeof settings.speedMultiplier !== 'number' || settings.speedMultiplier < 1) settings.speedMultiplier = 1;
@@ -34,7 +43,7 @@ module.exports = function FlyForever(mod) {
     enabled = settings.enabled;
     autoMount = settings.autoMount;
     speedMultiplier = settings.speedMultiplier;
-    mountDelay = 0;
+    mountDelay = settings.delay;
     try { if (typeof mod.saveSettings === 'function') mod.saveSettings(); } catch (_) {}
 
     const msg = text => mod.command.message(text);
@@ -76,6 +85,7 @@ module.exports = function FlyForever(mod) {
     // event.speed did nothing — that is why 5x never felt faster.
     mod.hook('S_PLAYER_STAT_UPDATE', '*', { order: -10000, filter: { fake: false } }, (event) => {
         lastStat = Object.assign({}, event);
+        lastStatTime = Date.now();
         if (event.flightSpeedMul != null) lastFlightMul = Number(event.flightSpeedMul) || 1;
     });
 
@@ -87,8 +97,12 @@ module.exports = function FlyForever(mod) {
         return true;
     });
 
-    function applyFlightSpeed() {
+    // force = the player asked for it (toggle / speed command). On take-off it is only
+    // re-sent while the cached stats are fresh; otherwise the multiplier already went
+    // onto the last real stat packet through the hook above.
+    function applyFlightSpeed(force) {
         if (!lastStat || lastStat.flightSpeedMul == null) return;
+        if (!force && Date.now() - lastStatTime > STAT_FRESH_MS) return;
         const pkt = Object.assign({}, lastStat);
         pkt.flightSpeedMul = (enabled && speedMultiplier !== 1)
             ? lastFlightMul * speedMultiplier
@@ -100,25 +114,33 @@ module.exports = function FlyForever(mod) {
 
     // --- Track flying location ---
     mod.hook('C_PLAYER_FLYING_LOCATION', 4, event => {
-        location = { flying: true, pos: event.loc, dir: event.w };
-        if (enabled && Number(event.type) === 5) applyFlightSpeed();
+        // This packet has no facing angle (event.w does not exist); use the last ground one.
+        location = { flying: true, pos: event.loc, dir: lastGroundW };
+        if (enabled && Number(event.type) === 5) applyFlightSpeed(false); // 5 = take off
     });
 
     // --- Track ground location ---
     mod.hook('C_PLAYER_LOCATION', 5, event => {
         location = { flying: false, pos: event.loc, dir: event.w };
+        lastGroundW = event.w;
         flying = false;
 
-        // Auto-mount logic
-        if (enabled && autoMount && !mounted && !inCombat && !mountDisabled) {
+        // Auto-mount logic: wait `delay` steps, then send one mount request at a time.
+        if (enabled && autoMount && !mounted && !mountPending && !inCombat && !mountDisabled) {
             if (event.type === 0 || event.type === 1) {
+                if (mountDelay > 0) {
+                    mountDelay--;
+                    return;
+                }
                 doMount(event.loc, event.w);
             }
         }
     });
 
     // --- No fall damage (block fall-type in non-flying zones) ---
-    mod.hook('C_PLAYER_LOCATION', 5, { order: -10 }, event => {
+    // Runs at -20, before other mods (e.g. speedhack at -10) rewrite movement types,
+    // so only the client's real falls are blocked and their rewritten movement passes.
+    mod.hook('C_PLAYER_LOCATION', 5, { order: -20 }, event => {
         if (!enabled) return;
         const zone = mod.game.me && mod.game.me.zone;
         if (zone && (zone < 10 || zone > 200)) {
@@ -135,6 +157,8 @@ module.exports = function FlyForever(mod) {
         flying = false;
         serverMounted = true;
         mountSkill = event.skill;
+        mountPending = false;
+        clearTimeout(mountPendingTimer);
     });
 
     mod.hook('S_UNMOUNT_VEHICLE', 2, { order: 10 }, event => {
@@ -196,11 +220,13 @@ module.exports = function FlyForever(mod) {
         return quickUnmount();
     });
 
+    // Returns false to swallow the skill press after dismounting, otherwise nothing,
+    // so skill packets this mod did not touch are not flagged as modified.
     function quickUnmount() {
         if (enabled && autoMount && mounted && !flying) {
             mod.toServer('C_UNMOUNT_VEHICLE', 1, {});
             mod.send('C_UPDATE_REACTION_POS', 1, {
-                skill: currentMount,
+                skill: skillObj(currentMount),
                 loc: location.pos,
             });
             mod.toClient('S_UNMOUNT_VEHICLE', 2, {
@@ -210,7 +236,6 @@ module.exports = function FlyForever(mod) {
             mounted = false;
             return false;
         }
-        return true;
     }
 
     function doMount(loc, w) {
@@ -223,8 +248,17 @@ module.exports = function FlyForever(mod) {
         }
         mountDelay = settings.delay;
 
-        mod.toServer('C_START_SKILL', 7, {
-            skill: { reserved: 0, npc: false, type: 1, huntingZoneId: 0, id: currentMount },
+        mod.toServer('C_START_SKILL', 7, startSkillPacket(currentMount, loc, w));
+
+        // One request at a time; if the server never answers, allow a new try after 2 s.
+        mountPending = true;
+        clearTimeout(mountPendingTimer);
+        mountPendingTimer = mod.setTimeout(() => { mountPending = false; }, 2000);
+    }
+
+    function startSkillPacket(skillId, loc, w) {
+        return {
+            skill: skillObj(skillId),
             w: w,
             loc: loc,
             dest: { x: 0, y: 0, z: 0 },
@@ -233,28 +267,23 @@ module.exports = function FlyForever(mod) {
             continue: false,
             target: 0n,
             unk2: false,
-        });
+        };
     }
 
     function tryRemount() {
         if (mountDisabled || inCombat || mountSkill === -1) {
             mod.send('S_UNMOUNT_VEHICLE', 2, {
                 gameId: mod.game.me.gameId,
-                skill: mountSkill,
+                skill: mountSkill > 0 ? mountSkill : 0,
             });
             mounted = false;
             mountSkill = -1;
             return;
         }
 
-        mod.send('C_START_SKILL', 7, {
-            skill: mountSkill,
-            w: location.dir,
-            loc: location.pos,
-            unk: true,
-        });
+        mod.send('C_START_SKILL', 7, startSkillPacket(mountSkill, location.pos, location.dir));
         mod.send('C_UPDATE_REACTION_POS', 1, {
-            skill: mountSkill,
+            skill: skillObj(mountSkill),
             loc: location.pos,
         });
 
@@ -262,7 +291,7 @@ module.exports = function FlyForever(mod) {
             if (!serverMounted) {
                 mod.send('S_UNMOUNT_VEHICLE', 2, {
                     gameId: mod.game.me.gameId,
-                    skill: mountSkill,
+                    skill: mountSkill > 0 ? mountSkill : 0,
                 });
                 mounted = false;
                 mountSkill = -1;
@@ -288,7 +317,7 @@ module.exports = function FlyForever(mod) {
         if (!sub) {
             enabled = !enabled;
             settings.enabled = enabled;
-            applyFlightSpeed();
+            applyFlightSpeed(true);
             msg(`Fly Forever: ${enabled ? 'ON' : 'OFF'}${enabled && speedMultiplier !== 1 ? ` (${speedMultiplier}x fly)` : ''}`);
             return;
         }
@@ -325,7 +354,7 @@ module.exports = function FlyForever(mod) {
                 }
                 settings.speedMultiplier = val;
                 speedMultiplier = val;
-                applyFlightSpeed();
+                applyFlightSpeed(true);
                 msg(`Flight speed set to ${val}x default. Take off once if it does not apply in the air.`);
                 break;
             }
@@ -352,6 +381,7 @@ module.exports = function FlyForever(mod) {
 
     this.destructor = () => {
         clearTimeout(remountTimer);
+        clearTimeout(mountPendingTimer);
         mod.command.remove('ff');
     };
 };

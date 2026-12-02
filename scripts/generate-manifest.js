@@ -7,7 +7,6 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'manifest.json');
 const FILE_ENTRIES = [
-    "config-default.json",
     "index.js",
     "mod.json",
     "module.json",
