@@ -29,12 +29,11 @@ module.exports = function FlyForever(mod) {
     settings.delay = 0;
     if (typeof settings.enabled !== 'boolean') settings.enabled = false;
     if (typeof settings.autoMount !== 'boolean') settings.autoMount = false;
-    if (typeof settings.speedMultiplier !== 'number') settings.speedMultiplier = 2.5;
-    settings.speedMultiplier = 2.5;
+    if (typeof settings.speedMultiplier !== 'number' || settings.speedMultiplier < 1) settings.speedMultiplier = 1;
 
     enabled = settings.enabled;
     autoMount = settings.autoMount;
-    speedMultiplier = 2.5;
+    speedMultiplier = settings.speedMultiplier;
     mountDelay = 0;
     try { if (typeof mod.saveSettings === 'function') mod.saveSettings(); } catch (_) {}
 

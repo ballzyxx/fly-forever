@@ -4,7 +4,7 @@ const DefaultSettings = {
     enabled: false,
     autoMount: false,
     delay: 0,
-    speedMultiplier: 2.5,
+    speedMultiplier: 1,
     mounts: {}
 };
 

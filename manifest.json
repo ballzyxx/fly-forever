@@ -1,11 +1,11 @@
 {
     "files": {
         "config-default.json": "51e2fab013cc1d04df6f8d6ea6991c7679ec983e6d6ac40043214f7780069c2d",
-        "index.js": "dee3f2413f638bd2d864c51689b62d852abce827efadc142f01e216f831275ae",
+        "index.js": "bc8a4b067548f78fd2b3fb52b2f97bd46986e64ffebe0c4d1e741830dd09c4f0",
         "mod.json": "092f2ec36df904f5d314d89c96b325b71447d99e2229536df627335714a9a6fb",
-        "module.json": "3340db64765c0877c506f8b668994b95735b18e0fc9c55f5b331ed0aa7704bed",
+        "module.json": "e652422c453e520b0184dfea4762dc62baaa3d022239341004e80b68e8770bb1",
         "Readme.md": "f25c3abeb0a687702b2b48337b3b46ad02577320c6accd17cf02375084ee18de",
-        "settings_migrator.js": "8b6c90a04c13844b7b0cfaa2b81e1b89a5f2d5071ea173cc0fbf9dde125ffe93"
+        "settings_migrator.js": "ccf79ab5cc77298a3f4b67982b0d515763a3f51d1eb73dfea8008c62ddc8c264"
     },
     "defs": {
         "C_PLAYER_FLYING_LOCATION": 4,

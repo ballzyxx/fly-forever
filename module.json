@@ -1,7 +1,7 @@
 {
     "disableAutoUpdate": false,
     "name": "fly-forever",
-    "version": "2.9",
+    "version": "2.10",
     "author": "ballzyxx",
     "description": "Infinite flight energy, auto-remount, auto-mount, speed boost, no fall damage.",
     "servers": [
