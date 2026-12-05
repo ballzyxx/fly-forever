@@ -146,16 +146,13 @@ module.exports = function FlyForever(mod) {
         }
     });
 
-    // --- No fall damage (block fall-type in non-flying zones) ---
+    // --- No fall damage (every zone, whether ff is on or off) ---
     // Runs at -20, before other mods (e.g. speedster at -10) rewrite movement types,
     // so only the client's real falls are blocked and their rewritten movement passes.
-    mod.hook('C_PLAYER_LOCATION', 5, { order: -20 }, event => {
-        if (!enabled) return;
-        const zone = mod.game.me && mod.game.me.zone;
-        if (zone && (zone < 10 || zone > 200)) {
-            if (event.type === 2 || event.type === 10) {
-                return false;
-            }
+    // Fake packets from other mods (their drop-HP trick) are not touched.
+    mod.hook('C_PLAYER_LOCATION', 5, { order: -20, filter: { fake: false } }, event => {
+        if (event.type === 2 || event.type === 10) {
+            return false;
         }
     });
 

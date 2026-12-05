@@ -16,5 +16,5 @@ Based on PsykoDev's fly-forever.
 
 ## Notes
 
-- No fall damage hides the client's real falls in non-flying zones. It and the auto-mount check read movement before other movement mods (order -20), so their rewritten movement (e.g. speedster's type 2) is neither blocked nor missed.
+- No fall damage hides the client's real falls in every zone, whether `ff` is on or off. It and the auto-mount check read movement before other movement mods (order -20), so their rewritten movement (e.g. speedster's type 2) is neither blocked nor missed.
 - Settings are saved per character in `config.json`.
